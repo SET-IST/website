@@ -107,3 +107,7 @@ Also be in mind that pushing code will take longer than expected
 ## Deployment
 
 Documentation regarding **Deployment** and **DevOps** can be found on [Deployment.md](Deployment.md)
+
+## Yearly check 
+
+See [YEARLY_CHECKLIST.md](YEARLY_CHECKLIST.md) for what to update every year
