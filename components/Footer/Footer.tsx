@@ -32,10 +32,10 @@ export default function Footer() {
               </strong>
             </span>
             <span>
-              <a href="tel:+351935143800">+351 935 143 800</a> |{' '}
-              <a href="tel:+351968811166">+351 968 811 166</a> <br />
-              <a href="tel:+351965551040">+351 965 551 040</a> |{' '}
-              <a href="tel:+351964011259">+351 964 011 259</a>
+              <a href="tel:+351927916527">+351 927 916 527</a> |{' '}
+              <a href="tel:+351926543374">+351 926 543 374</a> <br />
+              <a href="tel:+351918034893">+351 918 034 893</a> |{' '}
+              <a href="tel:+351964145276">+351 964 145 276</a>
             </span>
           </div>
           <div className="flex flex-col gap-1 sm:gap-0">

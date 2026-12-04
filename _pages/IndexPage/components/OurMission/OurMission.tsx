@@ -2,7 +2,7 @@
 import { useRouter } from 'next/router'
 import { links } from '@/data/links'
 
-import Palestra from '@/assets/img/palestra.webp'
+import Palestra from '@/assets/img/palestra.atualizada.jpg'
 
 import {
   Title,
