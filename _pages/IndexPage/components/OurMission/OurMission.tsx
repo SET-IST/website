@@ -2,7 +2,7 @@
 import { useRouter } from 'next/router'
 import { links } from '@/data/links'
 
-import Palestra from '@/assets/img/palestra.atualizada.jpg'
+import Palestra from '@/assets/img/palestra-2026.webp'
 
 import {
   Title,
@@ -27,26 +27,28 @@ const OurMissionSection = () => {
           <Container p={0}>
             <Text size={isMobile ? 'md' : 'lg'} className={classes.description}>
               Este evento enquadra-se na iniciativa{' '}
-              <strong>Técnico Career Weeks</strong>, onde se pretende, por um lado,
-              ajudar os alunos a conhecer melhor as oportunidades para o seu
-              futuro profissional, e por outro, ajudar as empresas a divulgar as
-              suas atividades e necessidades. Todos os anos estão presentes
-              empresas e oradores, que partilham as suas experiências e
-              know-how.
+              <strong>Técnico Career Weeks</strong>, onde se pretende, por um
+              lado, ajudar os alunos a conhecer melhor as oportunidades para o
+              seu futuro profissional, e por outro, ajudar as empresas a
+              divulgar as suas atividades e necessidades. Todos os anos estão
+              presentes empresas e oradores, que partilham as suas experiências
+              e know-how.
             </Text>
           </Container>
         </div>
-          {process.env.NEXT_PUBLIC_PREPARE_NEXT_EDITION == "true" ? ("") : (
-            <Button
-              onClick={() => router.push(links.activities)}
-              variant="filled"
-              fullWidth={isMobile}
-              mt={10}
-              size={isMobile ? 'sm' : 'md'}
-            >
-              As nossas atividades
-            </Button>
-          )}
+        {process.env.NEXT_PUBLIC_PREPARE_NEXT_EDITION == 'true' ? (
+          ''
+        ) : (
+          <Button
+            onClick={() => router.push(links.activities)}
+            variant="filled"
+            fullWidth={isMobile}
+            mt={10}
+            size={isMobile ? 'sm' : 'md'}
+          >
+            As nossas atividades
+          </Button>
+        )}
       </div>
       <MantineImage className=" sm:max-w-lg" src={Palestra.src} />
     </div>
