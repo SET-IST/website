@@ -16,38 +16,6 @@ jobs:
       (github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged)
     runs-on: ubuntu-latest
     steps:
-      - name: set environment variables
-        run: |
-          # DATABASE
-          echo DATABASE_URL="postgresql://${{ vars.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ vars.DB_HOST }}/${{ vars.DB_NAME_PROD }}?schema=public" >> env
-
-          # EDGE STORE
-          echo EDGE_STORE_BASE_URL="${{ vars.ES_BASE_URL }}" >> env
-          echo EDGE_STORE_JWT_SECRET="${{ secrets.ES_SECRET }}" >> env
-
-          # AWS S3
-          echo ES_AWS_ACCESS_KEY_ID="${{ vars.S3_KEY }}" >> env
-          echo ES_AWS_SECRET_ACCESS_KEY="${{ secrets.S3_SECRET }}" >> env
-          echo ES_AWS_BUCKET_NAME="${{ vars.S3_BUCKET }}" >> env
-          echo ES_AWS_REGION="${{ vars.S3_REGION }}" >> env
-
-          # AUTHENTICATION
-          echo BETTER_AUTH_URL="${{ vars.BETTER_AUTH_URL_PROD }}" >> env
-          echo BETTER_AUTH_SECRET="${{ secrets.BETTER_AUTH_SECRET }}" >> env
-
-          echo GOOGLE_CLIENT_ID="${{ vars.GOOGLE_CLIENT_ID }}" >> env
-          echo GOOGLE_CLIENT_SECRET="${{ secrets.GOOGLE_CLIENT_SECRET }}" >> env
-
-          echo FENIX_ID="${{ vars.FENIX_CLIENT_ID_PROD }}" >> env
-          echo FENIX_SECRET="${{ secrets.FENIX_CLIENT_SECRET_PROD }}" >> env
-          echo FENIX_URL="${{ vars.FENIX_CLIENT_URL_PROD }}" >> env
-
-      - name: upload env artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Environment
-          path: env
-          retention-days: 1
       - name: checkout repo
         uses: actions/checkout@v4
       - uses: tenhaus/get-release-or-tag@v2
@@ -99,16 +67,39 @@ jobs:
 
   deploy:
     needs: build
-    runs-on: ubuntu-latest
+    # Runs on the self-hosted runner installed on the JET VM. Técnico blocks SSH
+    # from outside its network, so GitHub's own servers can no longer reach the VM.
+    runs-on: self-hosted
     steps:
-      - name: Create ssh identity
-        run: echo "${{ secrets.PRIVATE_KEY }}" > ./id_rsa
-      - name: Change privateKey perms
-        run: chmod 400 ./id_rsa
-      - name: Download Environment
-        uses: actions/download-artifact@v4
-        with:
-          name: Environment
+      - name: write env to destination
+        # Written straight on the VM so the secrets are never uploaded as an artifact
+        run: |
+          umask 077
+          rm -f /home/ubuntu/env-prod
+          # DATABASE
+          echo DATABASE_URL="postgresql://${{ vars.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ vars.DB_HOST }}/${{ vars.DB_NAME_PROD }}?schema=public" >> /home/ubuntu/env-prod
+
+          # EDGE STORE
+          echo EDGE_STORE_BASE_URL="${{ vars.ES_BASE_URL }}" >> /home/ubuntu/env-prod
+          echo EDGE_STORE_JWT_SECRET="${{ secrets.ES_SECRET }}" >> /home/ubuntu/env-prod
+
+          # AWS S3
+          echo ES_AWS_ACCESS_KEY_ID="${{ vars.S3_KEY }}" >> /home/ubuntu/env-prod
+          echo ES_AWS_SECRET_ACCESS_KEY="${{ secrets.S3_SECRET }}" >> /home/ubuntu/env-prod
+          echo ES_AWS_BUCKET_NAME="${{ vars.S3_BUCKET }}" >> /home/ubuntu/env-prod
+          echo ES_AWS_REGION="${{ vars.S3_REGION }}" >> /home/ubuntu/env-prod
+
+          # AUTHENTICATION
+          echo BETTER_AUTH_URL="${{ vars.BETTER_AUTH_URL_PROD }}" >> /home/ubuntu/env-prod
+          echo BETTER_AUTH_SECRET="${{ secrets.BETTER_AUTH_SECRET }}" >> /home/ubuntu/env-prod
+
+          echo GOOGLE_CLIENT_ID="${{ vars.GOOGLE_CLIENT_ID }}" >> /home/ubuntu/env-prod
+          echo GOOGLE_CLIENT_SECRET="${{ secrets.GOOGLE_CLIENT_SECRET }}" >> /home/ubuntu/env-prod
+
+          echo FENIX_ID="${{ vars.FENIX_CLIENT_ID_PROD }}" >> /home/ubuntu/env-prod
+          echo FENIX_SECRET="${{ secrets.FENIX_CLIENT_SECRET_PROD }}" >> /home/ubuntu/env-prod
+          echo FENIX_URL="${{ vars.FENIX_CLIENT_URL_PROD }}" >> /home/ubuntu/env-prod
+
       - name: Download Prisma Schema
         uses: actions/download-artifact@v4
         with:
@@ -118,11 +109,13 @@ jobs:
         with:
           name: PrismaMigrations
           path: "migrations"
-      - name: copy env to destination
-        run: scp -o StrictHostKeyChecking=no -i ./id_rsa ./env ubuntu@set.vps.tecnico.ulisboa.pt:~/env-prod
       - name: copy prisma schema to destination
-        run: scp -o StrictHostKeyChecking=no -i ./id_rsa ./schema.prisma ubuntu@set.vps.tecnico.ulisboa.pt:~/schema.prisma-prod
+        run: cp ./schema.prisma /home/ubuntu/schema.prisma-prod
       - name: copy prisma migrations to destination
-        run: scp -o StrictHostKeyChecking=no -i ./id_rsa -r ./migrations ubuntu@set.vps.tecnico.ulisboa.pt:~/prisma-migrations-prod
+        run: |
+          rm -rf /home/ubuntu/prisma-migrations-prod
+          cp -r ./migrations /home/ubuntu/prisma-migrations-prod
       - name: Reload Deployment
-        run: ssh -o StrictHostKeyChecking=no -i ./id_rsa ubuntu@set.vps.tecnico.ulisboa.pt sudo /home/ubuntu/deploy-prod.sh ${{ secrets.DOCKER_USER }}/${{ secrets.DOCKER_REPO }}:latest-prod
+        # deploy-prod.sh reads docker.env from the current folder, so run it from /home/ubuntu
+        working-directory: /home/ubuntu
+        run: sudo /home/ubuntu/deploy-prod.sh ${{ secrets.DOCKER_USER }}/${{ secrets.DOCKER_REPO }}:latest-prod
